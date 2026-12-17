@@ -2,6 +2,9 @@
 
 Stateless deterministic validation microservice (`<10ms` execution, zero DB retention) built for **Cloudflare Workers + RapidAPI Hub** and **Apify Pay-Per-Event + MCP**:
 
+- **Production Cloudflare Worker & OpenAPI 3.1**: [`https://eu-trade-preflight-api.f76560453.workers.dev/openapi.yaml`](https://eu-trade-preflight-api.f76560453.workers.dev/openapi.yaml) · [`/health`](https://eu-trade-preflight-api.f76560453.workers.dev/health)
+- **Free Browser Companions & Offline Pro Suite**: [TryOurAITools Compliance Hub](https://tryouraitools.com/kit/) · [EU GPSR Technical File Builder](https://tryouraitools.com/tools/eu-gpsr-technical-file/) · [BP1 All-Access B2B Suite ($149 Creem)](https://www.creem.io/product/prod_4IW32tBICwiOF5P6j1QdEG)
+
 1. **`POST /v1/xrechnung/validate`** (`xrechnung-validate` MCP tool): Validates German XRechnung 3.0 / EN 16931 UBL & CII invoices (`BT-1`, `BT-2`, `BT-5`, `BT-10` Leitweg-ID, `BT-24`, `BT-84` IBAN ISO 13616 Mod-97 checksum, `BT-109 + BT-110 = BT-112` tax arithmetic).
 2. **`POST /v1/eudr/geojson-check`** (`eudr-geojson-check` MCP tool): Audits EUDR TRACES NT WGS84 GeoJSON polygons for closed rings, RFC 7946 right-hand winding rule, 2D edge self-intersection, and mandatory `>= 6` decimal coordinate precision.
 3. **`POST /v1/dpp/gs1-link-lint`** (`dpp-gs1-link-lint` MCP tool): Verifies EU Battery Digital Product Passport GS1 Digital Link HTTPS URIs, AI `(01)` GTIN Mod-10 check digits, and serial/batch qualifiers.
