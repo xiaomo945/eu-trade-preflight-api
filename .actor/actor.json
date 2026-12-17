@@ -1,0 +1,30 @@
+{
+  "actorSpecification": 1,
+  "name": "eu-trade-preflight-mcp",
+  "title": "EU Trade Preflight Validator: XRechnung EN 16931, EUDR GeoJSON & GS1 DPP (MCP Server)",
+  "description": "Zero-Playwright Apify Pay-Per-Event & MCP Server validating German XRechnung EN 16931 XML (IBAN Mod-97 & tax math), EUDR GeoJSON polygons (closure, winding, self-intersection, 6-decimal precision), and EU Battery DPP GS1 Digital Link GTIN check digits.",
+  "version": "1.0",
+  "dockerfile": "../Dockerfile",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "payPerEvent": "./pay_per_event.json",
+  "mcpReady": true,
+  "defaultRunOptions": {
+    "memoryMbytes": 512,
+    "timeoutSecs": 180
+  },
+  "storages": {
+    "dataset": {
+      "actorSpecification": 1,
+      "title": "EU Trade Preflight Validation Results",
+      "views": {
+        "overview": {
+          "title": "Overview",
+          "transformation": {
+            "fields": ["mode", "verdict", "passedCount", "errorCount", "findings"]
+          }
+        }
+      }
+    }
+  }
+}

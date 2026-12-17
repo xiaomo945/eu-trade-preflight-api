@@ -1,0 +1,11 @@
+# 2027 EU Trade Preflight API & Apify PPE MCP (`eu-trade-preflight-api`)
+
+Stateless deterministic validation microservice (`<10ms` execution, zero DB retention) built for **Cloudflare Workers + RapidAPI Hub** and **Apify Pay-Per-Event + MCP**:
+
+1. **`POST /v1/xrechnung/validate`** (`xrechnung-validate` MCP tool): Validates German XRechnung 3.0 / EN 16931 UBL & CII invoices (`BT-1`, `BT-2`, `BT-5`, `BT-10` Leitweg-ID, `BT-24`, `BT-84` IBAN ISO 13616 Mod-97 checksum, `BT-109 + BT-110 = BT-112` tax arithmetic).
+2. **`POST /v1/eudr/geojson-check`** (`eudr-geojson-check` MCP tool): Audits EUDR TRACES NT WGS84 GeoJSON polygons for closed rings, RFC 7946 right-hand winding rule, 2D edge self-intersection, and mandatory `>= 6` decimal coordinate precision.
+3. **`POST /v1/dpp/gs1-link-lint`** (`dpp-gs1-link-lint` MCP tool): Verifies EU Battery Digital Product Passport GS1 Digital Link HTTPS URIs, AI `(01)` GTIN Mod-10 check digits, and serial/batch qualifiers.
+
+## Security Model (Fail-Closed)
+
+All `/v1/*` Worker endpoints enforce constant-time comparison against `X-RapidAPI-Proxy-Secret` (`ALLOW_UNAUTHENTICATED_DEMO = "false"` by default). Public discovery routes: `GET /health` and `GET /openapi.yaml`.

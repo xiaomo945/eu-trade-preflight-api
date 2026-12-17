@@ -1,0 +1,43 @@
+{
+  "title": "EU Trade Preflight Validator Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "mode": {
+      "title": "Validation Mode",
+      "type": "string",
+      "editor": "select",
+      "description": "Run XRechnung EN 16931 XML audit, EUDR GeoJSON topology audit, GS1 DPP Digital Link lint, or batch_all.",
+      "enum": ["xrechnung-validate", "eudr-geojson-check", "dpp-gs1-link-lint", "batch_all"],
+      "default": "batch_all"
+    },
+    "invoiceXml": {
+      "title": "German XRechnung / EN 16931 Invoice XML",
+      "type": "string",
+      "editor": "textarea",
+      "description": "UBL 2.1 or CII XML invoice snippet to verify BT fields, IBAN Mod-97 & tax rounding.",
+      "default": "<Invoice><cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID><cbc:ID>INV-2027-001</cbc:ID><cbc:IssueDate>2027-01-15</cbc:IssueDate><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:BuyerReference>991-12345-12</cbc:BuyerReference><cac:PaymentMeans><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans><cac:TaxTotal><cbc:TaxAmount>19.00</cbc:TaxAmount></cac:TaxTotal><cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount>100.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount>119.00</cbc:TaxInclusiveAmount></cac:LegalMonetaryTotal></Invoice>"
+    },
+    "geojson": {
+      "title": "EUDR Polygon GeoJSON",
+      "type": "object",
+      "editor": "json",
+      "description": "GeoJSON FeatureCollection, Feature, or Polygon with WGS84 >= 6 decimal places.",
+      "default": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[[10.123456, 51.123456], [10.124456, 51.123456], [10.124456, 51.124456], [10.123456, 51.124456], [10.123456, 51.123456]]]
+        }
+      }
+    },
+    "digitalLinkUrl": {
+      "title": "EU Battery DPP GS1 Digital Link URI",
+      "type": "string",
+      "editor": "textfield",
+      "description": "GS1 Digital Link URL containing AI (01) GTIN and serial/batch qualifiers.",
+      "default": "https://id.gs1.org/01/04012345678901/21/BATT2027001"
+    }
+  },
+  "required": []
+}

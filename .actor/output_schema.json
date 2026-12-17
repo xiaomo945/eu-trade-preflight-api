@@ -1,0 +1,11 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "EU Trade Preflight Validation Output",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Preflight Dataset",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}

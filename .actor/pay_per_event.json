@@ -1,0 +1,26 @@
+{
+  "pricingModel": "PAY_PER_EVENT",
+  "currency": "USD",
+  "events": {
+    "actor-start": {
+      "eventTitle": "Actor run or MCP session startup",
+      "eventDescription": "Charged once per Actor execution or MCP server initialization.",
+      "eventPriceUsd": 0.0005
+    },
+    "xrechnung-validate": {
+      "eventTitle": "German XRechnung / EN 16931 XML Validation",
+      "eventDescription": "Checks EN 16931 BT tags, Leitweg-ID BuyerReference, IBAN Mod-97 checksum & tax rounding.",
+      "eventPriceUsd": 0.005
+    },
+    "eudr-geojson-check": {
+      "eventTitle": "EUDR GeoJSON Polygon Topology & 6-Decimal Audit",
+      "eventDescription": "Verifies WGS84 bounds, ring closure, right-hand winding rule, 2D self-intersection & >=6 decimal digits.",
+      "eventPriceUsd": 0.005
+    },
+    "dpp-gs1-link-lint": {
+      "eventTitle": "EU Battery DPP GS1 Digital Link & GTIN Linter",
+      "eventDescription": "Checks GS1 Digital Link HTTPS path AIs and GTIN Mod-10 check digit.",
+      "eventPriceUsd": 0.003
+    }
+  }
+}

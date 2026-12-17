@@ -1,0 +1,31 @@
+{
+  "name": "eu-trade-preflight-api",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker API (RapidAPI Hub) & Apify Pay-Per-Event MCP Server for 2027 EU Trade compliance: German XRechnung EN 16931 XML validator, EUDR GeoJSON polygon topology & 6-decimal check, and EU Battery DPP GS1 Digital Link linter.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://tryouraitools.com/kit/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xiaomo945/eu-trade-preflight-api.git"
+  },
+  "scripts": {
+    "test": "node --test tests/test_api_and_actor.mjs",
+    "start": "node apify/main.mjs",
+    "start:mcp-stdio": "node apify/main.mjs --mcp-stdio"
+  },
+  "optionalDependencies": {
+    "apify": "^3.2.6"
+  },
+  "keywords": [
+    "xrechnung validator",
+    "en 16931 xml",
+    "eudr geojson",
+    "gs1 digital link",
+    "battery passport",
+    "eu compliance mcp"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
