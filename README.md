@@ -1,5 +1,9 @@
 # 2027 EU Trade Preflight API & Apify PPE MCP (`eu-trade-preflight-api`)
 
+[![Glama MCP Server](https://glama.ai/mcp/servers/xiaomo945/eu-trade-preflight-api/badges/score.svg)](https://glama.ai/mcp/servers/xiaomo945/eu-trade-preflight-api)
+
+> 🔍 **Glama MCP Listing & Inspector**: Browse tool schemas, inspect quality checks, or test live via [Glama MCP Inspector](https://glama.ai/mcp/inspector) on [https://glama.ai/mcp/servers/xiaomo945/eu-trade-preflight-api](https://glama.ai/mcp/servers/xiaomo945/eu-trade-preflight-api).
+
 Stateless deterministic validation microservice (`<10ms` execution, zero DB retention) built for **Cloudflare Workers + RapidAPI Hub** and **Apify Pay-Per-Event + MCP**:
 
 - ⚡ **3-Second Free Local MCP & Health Check**: `git clone https://github.com/xiaomo945/eu-trade-preflight-api && npm test && node apify/main.mjs --mcp-stdio`
