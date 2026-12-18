@@ -1,4 +1,6 @@
 # 2027 EU Trade Preflight API & Apify PPE MCP (`eu-trade-preflight-api`)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-xiaomo945-eu-trade-preflight-api-15e1757a/badge.svg)](https://www.tensorblock.co/mcp/servers/github-xiaomo945-eu-trade-preflight-api-15e1757a)
+
 
 Stateless deterministic validation microservice (`<10ms` execution, zero DB retention) built for **Cloudflare Workers + RapidAPI Hub** and **Apify Pay-Per-Event + MCP**:
 
