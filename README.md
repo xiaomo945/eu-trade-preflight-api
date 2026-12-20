@@ -16,7 +16,7 @@ Stateless deterministic validation microservice (`<10ms` execution, zero DB rete
 
 ## EUDR GeoJSON precheck for suppliers and consultants
 
-1. [Open the free browser precheck](https://tryouraitools.com/tools/eu-eudr-geojson-validator/) and load an example before using your own file. This is the local browser workflow, separate from the hosted API.
+1. [Open the free browser precheck](https://tryouraitools.com/tools/eu-eudr-geojson-validator/) and load an example before using your own file. Two [synthetic GeoJSON examples](examples/eudr-geojson-precheck.md) are also available to copy and run. This is the local browser workflow, separate from the hosted API.
 2. If you need the standalone offline kit, the [ED1 purchase option](https://www.creem.io/product/prod_XtkXMyawJw6g8qzAx2f15) is listed at $79 one-time. The validator checks technical properties of the file. It does not determine your filing obligations or guarantee acceptance.
 3. Use the [European Commission's application timeline](https://trade.ec.europa.eu/access-to-markets/en/news/eudr-regulation-takes-effect-30-december-2026) to check which date applies to your role, company size and product. Certain newly added Annex I products apply from 30 December 2027.
 
