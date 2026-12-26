@@ -26,3 +26,5 @@ All `/v1/*` Worker endpoints enforce constant-time comparison against `X-RapidAP
 
 ## 2027 EU CBAM & E-Invoice Free Checklists
 - [EU CBAM Omnibus 2025/2083 Checklist (DP-28)](https://gist.github.com/xiaomo945/094320967eaabfdd92a32836b2f0f43e) · [Poland KSeF 2.0 FA(3) Pre-Flight (DP-29)](https://gist.github.com/xiaomo945/5dee964217baed5efc403edf9e991e7b) · [All 26 Q1 Checklists](https://gist.github.com/xiaomo945/1f9313d6413dcced0ee33b0f5e3bfce5)
+
+- **2027 EU Product Liability Directive & DSA Art.15 + Top 32 Free PDF Bundle (64 Files)**: [EU PLD 2024/2853 Software/AI Liability (DP-44)](https://gist.github.com/xiaomo945/25052e53f5becf215dff95506ba8360e) · [EU DSA Art.15 Transparency (DP-45)](https://gist.github.com/xiaomo945/500e91334448d11217d86aca7ed0bf3c) · [1-Click Top 32 Free PDF Bundle ZIP (64 Files)](https://github.com/xiaomo945/us-compliance-validator-mcp/releases/download/v2027.1-free-compliance-bundle/Top32-Free-2027-Compliance-CheatSheets-PDF-Bundle.zip) · [Full 43-Checklist Index](https://gist.github.com/xiaomo945/1f9313d6413dcced0ee33b0f5e3bfce5)
