@@ -7,7 +7,9 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function renderDocsHtml(origin, { starterPassUrl, guideUrl, tools = [] } = {}) {
+export function renderDocsHtml(origin, { starterPassUrl, teamPass90dUrl, guideUrl, tools = [] } = {}) {
+  const safeTeamUrl = teamPass90dUrl || 'https://www.creem.io/product/prod_1CENIyBiLdpYRZkObnGTce';
+  const claimUrl = 'https://einvoice-api.tryouraitools.com/claim';
   const mcpUrl = `${origin}/mcp`;
   const curlCmd = `curl -X POST ${mcpUrl} \\\n  -H "Content-Type: application/json" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gs1-dpp-link-lint","arguments":{"digitalLinkUrl":"https://id.gs1.org/01/09506000134352/21/SN2026001"}}}'`;
   const mcpConfig = JSON.stringify(
@@ -67,25 +69,27 @@ export function renderDocsHtml(origin, { starterPassUrl, guideUrl, tools = [] } 
 </head>
 <body>
   <div class="wrap">
-    <span class="badge">Streamable-HTTP MCP 2024-11-05 &middot; 3 Free Calls/Day &middot; Zero-PII</span>
+    <span class="badge">Streamable-HTTP MCP 2024-11-05 &middot; 2 Free Calls/Day &middot; Zero-PII</span>
     <h1>EU Trade Preflight Compliance MCP</h1>
     <p class="muted">Deterministic preflight validation for German XRechnung 3.0 / EN 16931 UBL XML invoices, EU Deforestation Regulation (EUDR) GeoJSON polygons, and GS1 Battery Passport Digital Links in Cursor, Claude Desktop, and JetBrains Junie.</p>
 
     <div class="cta-box">
-      <strong>Unlock 1,000 live EU E-Invoice &amp; Compliance checks for $9</strong>
-      <p class="muted" style="margin-top:6px;color:#d1fae5;">30-Day Starter Pass ($9 one-time, no auto-renewal, Apple Pay / Google Pay / Card + VAT invoice). Also try our German E-Rechnung 2027 browser workbench.</p>
+      <strong>Start with a $9 30-Day Solo Pass or $49 90-Day Team Pass (zero auto-renew)</strong>
+      <p class="muted" style="margin-top:6px;color:#d1fae5;">Test free with 2 calls/day, then unlock <strong>$9 30-Day Solo Pass</strong> (1,000 live checks) or <strong>$49 90-Day Team Project Pass</strong> (up to 5 devs, 15,000 checks, zero auto-renew). Apple Pay / Google Pay / Card + VAT receipt. Activate in 5s at <code>einvoice-api.tryouraitools.com/claim</code>.</p>
       <div class="btns">
-        <a class="btn btn-primary" href="${escapeHtml(starterPassUrl)}" target="_blank" rel="noopener">Get $9 30-Day Starter Pass</a>
+        <a class="btn btn-primary" href="${escapeHtml(starterPassUrl)}" target="_blank" rel="noopener">Get $9 30-Day Solo Pass</a>
+        <a class="btn btn-secondary" href="${escapeHtml(safeTeamUrl)}" target="_blank" rel="noopener">Get $49 90-Day Team Pass (5 Devs)</a>
+        <a class="btn btn-secondary" href="${escapeHtml(claimUrl)}" target="_blank" rel="noopener">Claim API Key (/claim)</a>
         <a class="btn btn-secondary" href="${escapeHtml(guideUrl)}" target="_blank" rel="noopener">DE E-Rechnung 2027 Workbench</a>
         <a class="btn btn-secondary" href="${escapeHtml(origin)}/.well-known/mcp.json">MCP Discovery Card</a>
-        <a class="btn btn-secondary" href="${escapeHtml(origin)}/openapi.yaml">OpenAPI YAML</a>
+        <a class="btn btn-secondary" href="${escapeHtml(origin)}/openapi.json">OpenAPI 3.1</a>
       </div>
     </div>
 
     <h2>1. Instant Live Test (curl)</h2>
     <div class="card">
       <div class="code-head">
-        <span class="muted">Zero-signup free trial (3 calls/day per IP)</span>
+        <span class="muted">Zero-signup free trial (2 calls/day per IP)</span>
         <button class="copy-btn" data-copy="curl-snippet">Copy curl</button>
       </div>
       <pre id="curl-snippet">${escapeHtml(curlCmd)}</pre>

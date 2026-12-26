@@ -12,8 +12,10 @@ const CORS_HEADERS = {
 
 const MCP_PROTOCOL_VERSION = '2024-11-05';
 const SERVICE_VERSION = '1.1.0';
-const DEFAULT_MCP_FREE_DAILY_LIMIT = 3;
+const DEFAULT_MCP_FREE_DAILY_LIMIT = 2;
 const STARTER_PASS_9_URL = 'https://www.creem.io/product/prod_2yrRHr0OZdowtBmDmryynL';
+const TEAM_PASS_90D_URL = 'https://www.creem.io/product/prod_1CENIyBiLdpYRZkObnGTce';
+const CLAIM_PORTAL_URL = 'https://einvoice-api.tryouraitools.com/claim';
 const DE_ERECHNUNG_URL = 'https://einvoice-api.tryouraitools.com/de-erechnung-2027/';
 
 const MCP_TOOLS = Object.freeze([
@@ -209,20 +211,27 @@ export function createHandler() {
             id,
             error: {
               code: -32029,
-              message: `Free daily MCP limit (${limit}/day) reached. Unlock 1,000 live EU E-Invoice & Compliance checks ($9 30-Day Starter Pass) at ${STARTER_PASS_9_URL} or visit ${DE_ERECHNUNG_URL}.`,
+              message: `Free daily MCP limit (${limit}/day) reached. Unlock 1,000 live EU E-Invoice & Compliance checks ($9 30-Day Solo Pass, zero auto-renew) at ${STARTER_PASS_9_URL} | $49 90-Day Team Pass (5 devs, 15,000 checks, zero auto-renew): ${TEAM_PASS_90D_URL} | Claim key in 5s: ${CLAIM_PORTAL_URL} | Guide: ${DE_ERECHNUNG_URL}`,
               data: {
                 code: 'FREE_DAILY_QUOTA_EXCEEDED',
                 limit,
                 remaining: 0,
                 upgradeUrl: STARTER_PASS_9_URL,
+                teamPass90dUrl: TEAM_PASS_90D_URL,
+                claimPortalUrl: CLAIM_PORTAL_URL,
                 guideUrl: DE_ERECHNUNG_URL,
                 auto_fix_preview: '<cbc:BuyerReference>991-12345-67</cbc:BuyerReference><!-- BR-DE-15 + ISO 13616 Mod-97 verified --> ... [UNLOCK 1,000 LIVE EU CHECKS + VAT RECEIPT]',
                 estimated_debug_time_saved_min: 60,
                 unlock: {
                   tier: '30_day_developer_pass',
                   price_usd: 9,
+                  zero_auto_renewal: true,
                   instant_methods: ['apple_pay', 'google_pay', 'card'],
                   checkout_url: STARTER_PASS_9_URL,
+                  team_pass_90d_url: TEAM_PASS_90D_URL,
+                  team_pass_90d_price_usd: 49,
+                  team_pass_90d_quota: 15000,
+                  claim_portal_url: CLAIM_PORTAL_URL,
                   claim_endpoint: 'POST https://einvoice-api.tryouraitools.com/v1/keys/claim',
                   zero_account_required: true,
                   vat_receipt_included: true,
@@ -304,6 +313,7 @@ export function createHandler() {
         if (request.method === 'GET' && pathname === '/docs') {
           return renderDocsHtml(url.origin, {
             starterPassUrl: STARTER_PASS_9_URL,
+            teamPass90dUrl: TEAM_PASS_90D_URL,
             guideUrl: DE_ERECHNUNG_URL,
             tools: MCP_TOOLS,
           });
@@ -342,12 +352,13 @@ export function createHandler() {
             '## Core Endpoints',
             `- [Interactive Docs](${url.origin}/docs): Quickstart curl and MCP configuration guides.`,
             `- [MCP Discovery Card](${url.origin}/.well-known/mcp.json): Machine-readable Streamable-HTTP tool manifest.`,
-            `- [MCP Endpoint](${url.origin}/mcp): JSON-RPC 2.0 endpoint (3 free calls/day per IP, zero signup).`,
-            `- [OpenAPI 3.1 Spec](${url.origin}/openapi.yaml): Full HTTP schema.`,
+            `- [MCP Endpoint](${url.origin}/mcp): JSON-RPC 2.0 endpoint (2 free calls/day per IP, zero signup).`,
+            `- [OpenAPI 3.1 Spec](${url.origin}/openapi.json): Full HTTP JSON schema.`,
             '',
             '## Pricing',
-            '- Free MCP Sandbox: 3 calls/day per IP, no signup required.',
-            '- 30-Day Starter Pass: $9 one-time for 30 days (no auto-renew) via Creem.',
+            '- Free MCP Sandbox: 2 calls/day per IP, no signup required.',
+            '- 30-Day Solo Pass: $9 one-time for 30 days (1,000 calls, zero auto-renew) via Creem.',
+            '- 90-Day Team Project Pass: $49 one-time for 90 days (up to 5 devs, 15,000 checks, zero auto-renew) via Creem.',
             '',
             '## Related Compliance Guides',
             '- [German E-Rechnung 2027 Guide](https://einvoice-api.tryouraitools.com/de-erechnung-2027/): XRechnung & ZUGFeRD validator companion.',
@@ -403,7 +414,7 @@ export function createHandler() {
               '/health': { get: { summary: 'Service health check', responses: { '200': { description: 'OK' } } } },
               '/docs': { get: { summary: 'Interactive HTML documentation', responses: { '200': { description: 'HTML docs' } } } },
               '/.well-known/mcp.json': { get: { summary: 'MCP discovery card', responses: { '200': { description: 'MCP manifest' } } } },
-              '/mcp': { post: { summary: 'Streamable-HTTP MCP JSON-RPC 2.0 endpoint (3 free calls/day)', responses: { '200': { description: 'JSON-RPC response' }, '429': { description: 'Daily free quota reached' } } } },
+              '/mcp': { post: { summary: 'Streamable-HTTP MCP JSON-RPC 2.0 endpoint (2 free calls/day)', responses: { '200': { description: 'JSON-RPC response' }, '429': { description: 'Daily free quota reached' } } } },
               '/v1/xrechnung/validate': { post: { summary: 'Validate German XRechnung 3.0 / EN 16931 XML', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
               '/v1/eudr/geojson-check': { post: { summary: 'Validate EUDR GeoJSON polygon topology & 6-decimal precision', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
               '/v1/dpp/gs1-link-lint': { post: { summary: 'Validate EU Battery DPP GS1 Digital Link URI & GTIN', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
