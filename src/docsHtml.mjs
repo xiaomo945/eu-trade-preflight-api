@@ -38,8 +38,8 @@ export function renderDocsHtml(origin, { starterPassUrl, teamPass90dUrl, guideUr
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EU Trade Preflight Compliance MCP Docs (XRechnung, EUDR, GS1 DPP)</title>
-  <meta name="description" content="Public Streamable-HTTP MCP server for German XRechnung 3.0 / EN 16931 XML validation, EU EUDR GeoJSON polygon checking, and GS1 Battery Passport Digital Link linting." />
+  <title>EU Trade Preflight Compliance MCP Docs (XRechnung, Poland KSeF FA(3), EUDR, GS1 DPP)</title>
+  <meta name="description" content="Zero-install remote Streamable-HTTP MCP server for German XRechnung 3.0 / EN 16931 XML, Poland KSeF FA(3) XML, EU EUDR GeoJSON polygons, and GS1 Battery Passport Digital Link linting." />
   <style>
     :root { --bg:#0b1120; --panel:#111827; --border:#1f2937; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --cta:#10b981; }
     * { box-sizing:border-box; }
@@ -71,19 +71,21 @@ export function renderDocsHtml(origin, { starterPassUrl, teamPass90dUrl, guideUr
   <div class="wrap">
     <span class="badge">Streamable-HTTP MCP 2024-11-05 &middot; 2 Free Calls/Day &middot; Zero-PII</span>
     <h1>EU Trade Preflight Compliance MCP</h1>
-    <p class="muted">Deterministic preflight validation for German XRechnung 3.0 / EN 16931 UBL XML invoices, EU Deforestation Regulation (EUDR) GeoJSON polygons, and GS1 Battery Passport Digital Links in Cursor, Claude Desktop, and JetBrains Junie.</p>
+    <p class="muted">Zero-install remote MCP validation (no local npm packages or install hooks) for German XRechnung 3.0 / EN 16931 XML, Poland KSeF FA(3) XML, EU Deforestation Regulation (EUDR) GeoJSON polygons, and GS1 Battery Passport Digital Links in Cursor, Claude Desktop, and JetBrains Junie.</p>
 
     <div class="cta-box">
       <strong>Start with a $9 30-Day Solo Pass or $49 90-Day Team Pass (zero auto-renew)</strong>
-      <p class="muted" style="margin-top:6px;color:#d1fae5;">Test free with 2 calls/day, then unlock <strong>$9 30-Day Solo Pass</strong> (1,000 live checks) or <strong>$49 90-Day Team Project Pass</strong> (up to 5 devs, 15,000 checks, zero auto-renew). Apple Pay / Google Pay / Card + VAT receipt. Activate in 5s at <code>einvoice-api.tryouraitools.com/claim</code>.</p>
+      <p class="muted" style="margin-top:6px;color:#d1fae5;">Test free with 2 calls/day, then unlock <strong>$9 30-Day Solo Pass</strong> (1,000 live checks) or <strong>$49 90-Day Team Project Pass</strong> (up to 5 devs, 15,000 checks, zero auto-renew, &lt;$50 company-card friendly). Apple Pay / Google Pay / Card + VAT receipt. Activate in 5s at <code>einvoice-api.tryouraitools.com/claim</code>.</p>
       <div class="btns">
         <a class="btn btn-primary" href="${escapeHtml(starterPassUrl)}" target="_blank" rel="noopener">Get $9 30-Day Solo Pass</a>
         <a class="btn btn-secondary" href="${escapeHtml(safeTeamUrl)}" target="_blank" rel="noopener">Get $49 90-Day Team Pass (5 Devs)</a>
+        <button class="btn btn-secondary copy-btn" data-copy="expense-note" type="button">Copy Manager Expense Note</button>
         <a class="btn btn-secondary" href="${escapeHtml(claimUrl)}" target="_blank" rel="noopener">Claim API Key (/claim)</a>
         <a class="btn btn-secondary" href="${escapeHtml(guideUrl)}" target="_blank" rel="noopener">DE E-Rechnung 2027 Workbench</a>
         <a class="btn btn-secondary" href="${escapeHtml(origin)}/.well-known/mcp.json">MCP Discovery Card</a>
         <a class="btn btn-secondary" href="${escapeHtml(origin)}/openapi.json">OpenAPI 3.1</a>
       </div>
+      <pre id="expense-note" hidden>Hi, requesting approval for a $49 one-time 90-Day Team Pass (zero auto-renewal, instant PDF/VAT receipt via Creem) for hosted zero-install XRechnung 3.0, Poland KSeF FA(3), EUDR &amp; GS1 DPP validation MCP across up to 5 devs (15,000 checks). Link: ${escapeHtml(safeTeamUrl)}</pre>
     </div>
 
     <h2>1. Instant Live Test (curl)</h2>

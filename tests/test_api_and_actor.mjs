@@ -126,7 +126,7 @@ test('Apify MCP Actor #12 JSON-RPC & PPE charge limit halt operate accurately', 
   }
 });
 
-test('POST /mcp supports anonymous initialize & tools/list (200) and 3/day in-memory free tools/call + 429 upgrade', async () => {
+test('POST /mcp supports anonymous initialize & tools/list (200) and 2/day in-memory free tools/call + 429 upgrade', async () => {
   const wk = await worker.fetch(new Request('https://eu-trade.example.com/.well-known/mcp.json'), {});
   assert.equal(wk.status, 200);
   const wkJson = await wk.json();
