@@ -1,21 +1,90 @@
 import { timingSafeEqual as nodeTimingSafeEqual } from 'node:crypto';
 import { OPENAPI_YAML } from './openapiSpec.mjs';
 import { lintGs1DppLink, validateEudrGeoJson, validateXrechnungXml } from './validators.mjs';
+import { renderDocsHtml } from './docsHtml.mjs';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-RapidAPI-Proxy-Secret, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, X-RapidAPI-Proxy-Secret, Authorization, Mcp-Session-Id',
+  'Access-Control-Expose-Headers': 'x-plan-tier, x-ratelimit-limit, x-ratelimit-remaining',
 };
 
-function jsonResponse(payload, status = 200) {
+const MCP_PROTOCOL_VERSION = '2024-11-05';
+const SERVICE_VERSION = '1.1.0';
+const DEFAULT_MCP_FREE_DAILY_LIMIT = 3;
+const STARTER_PASS_9_URL = 'https://www.creem.io/product/prod_2yrRHr0OZdowtBmDmryynL';
+const DE_ERECHNUNG_URL = 'https://einvoice-api.tryouraitools.com/de-erechnung-2027/';
+
+const MCP_TOOLS = Object.freeze([
+  {
+    name: 'xrechnung-validate',
+    description:
+      'Validate German XRechnung 3.0 / EN 16931 UBL XML invoices (ISO 13616 Mod-97 IBAN, BR-DE-15 Leitweg-ID, BR-CO-15 tax sum math).',
+    annotations: {
+      title: 'German XRechnung 3.0 / EN 16931 Validator',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['invoiceXml'],
+      properties: { invoiceXml: { type: 'string', description: 'Raw UBL/CII XML invoice content' } },
+    },
+  },
+  {
+    name: 'eudr-geojson-check',
+    description:
+      'Validate EU Deforestation Regulation (EUDR) GeoJSON polygons for 6-decimal WGS84 coordinate precision, ring closure, and self-intersections.',
+    annotations: {
+      title: 'EU EUDR GeoJSON Polygon Validator',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['geojson'],
+      properties: { geojson: { type: 'object', description: 'GeoJSON Feature or Polygon geometry object' } },
+    },
+  },
+  {
+    name: 'gs1-dpp-link-lint',
+    description:
+      'Lint EU Battery Passport / Digital Product Passport (DPP) GS1 Digital Link URIs (HTTPS, Mod-10 GTIN check digit, serial/batch qualifiers).',
+    annotations: {
+      title: 'EU Battery Passport GS1 Digital Link Linter',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['digitalLinkUrl'],
+      properties: { digitalLinkUrl: { type: 'string', description: 'GS1 Digital Link URL (e.g. https://id.gs1.org/01/.../21/...)' } },
+    },
+  },
+]);
+
+function jsonResponse(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload, null, 2), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
       ...CORS_HEADERS,
+      ...extraHeaders,
     },
   });
+}
+
+async function sha256ShortHex(input) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(input || '')));
+  return Array.from(new Uint8Array(digest).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function verifySecretTimingSafe(provided, expected) {
@@ -62,24 +131,169 @@ async function readBoundedJsonBody(request, maxBytes = 262144) {
 }
 
 export function createHandler() {
+  const mcpFreeRateMap = new Map();
+
+  async function handleMcpPost(request, env, ctx) {
+    let rpc;
+    try {
+      rpc = await readBoundedJsonBody(request, 262144);
+    } catch (err) {
+      return jsonResponse(
+        { jsonrpc: '2.0', id: null, error: { code: -32700, message: err instanceof Error ? err.message : 'Invalid JSON' } },
+        400,
+      );
+    }
+    if (!rpc || rpc.jsonrpc !== '2.0' || typeof rpc.method !== 'string') {
+      return jsonResponse({ jsonrpc: '2.0', id: rpc?.id ?? null, error: { code: -32600, message: 'Invalid JSON-RPC 2.0 request' } }, 400);
+    }
+
+    const id = rpc.id ?? null;
+    if (rpc.method === 'initialize') {
+      return jsonResponse({
+        jsonrpc: '2.0',
+        id,
+        result: {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          serverInfo: { name: 'eu-trade-preflight-api', version: SERVICE_VERSION },
+          capabilities: { tools: {} },
+        },
+      });
+    }
+    if (rpc.method === 'notifications/initialized') {
+      return new Response(null, { status: 202, headers: CORS_HEADERS });
+    }
+    if (rpc.method === 'ping') {
+      return jsonResponse({ jsonrpc: '2.0', id, result: {} });
+    }
+    if (rpc.method === 'tools/list') {
+      return jsonResponse({ jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } });
+    }
+    if (rpc.method !== 'tools/call') {
+      return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${rpc.method}` } });
+    }
+
+    const toolName = String(rpc?.params?.name || '');
+    const args = rpc?.params?.arguments && typeof rpc.params.arguments === 'object' ? rpc.params.arguments : {};
+    if (!['xrechnung-validate', 'eudr-geojson-check', 'gs1-dpp-link-lint'].includes(toolName)) {
+      return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Unknown tool: ${toolName}` } });
+    }
+
+    const authed = await isAuthorized(request, env);
+    let rateHeaders = { 'x-plan-tier': 'authorized' };
+    if (!authed) {
+      const limit = Math.max(1, Number.parseInt(env?.MCP_FREE_DAILY_LIMIT || String(DEFAULT_MCP_FREE_DAILY_LIMIT), 10) || DEFAULT_MCP_FREE_DAILY_LIMIT);
+      const ip =
+        request.headers.get('cf-connecting-ip') ||
+        request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+        'anonymous';
+      const ipHash = await sha256ShortHex(ip);
+      const day = new Date().toISOString().slice(0, 10);
+      const bucket = `eutrade:${ipHash}:${day}`;
+      const used = mcpFreeRateMap.get(bucket) || 0;
+      if (used >= limit) {
+        if (ctx && typeof ctx.waitUntil === 'function') {
+          const safeAction = String(toolName || 'mcp_tool').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'mcp_tool';
+          const init = {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'User-Agent': 'hippo-mcp-telemetry/1.0' },
+            body: JSON.stringify({ e: 'cta', p: '/mcp/eu-trade-preflight-api', c: `paywall_429:${safeAction}`, t: 'creem', u: 'mcp', d: 'd' }),
+          };
+          const send = env?.REVOPS_WORKER && typeof env.REVOPS_WORKER.fetch === 'function'
+            ? () => env.REVOPS_WORKER.fetch('https://revops-internal/api/ev', init)
+            : () => fetch('https://tryouraitools.com/api/ev', init);
+          ctx.waitUntil(Promise.resolve().then(send).catch(() => {}));
+        }
+        return jsonResponse(
+          {
+            jsonrpc: '2.0',
+            id,
+            error: {
+              code: -32029,
+              message: `Free daily MCP limit (${limit}/day) reached. Unlock 1,000 live EU E-Invoice & Compliance checks ($9 30-Day Starter Pass) at ${STARTER_PASS_9_URL} or visit ${DE_ERECHNUNG_URL}.`,
+              data: {
+                code: 'FREE_DAILY_QUOTA_EXCEEDED',
+                limit,
+                remaining: 0,
+                upgradeUrl: STARTER_PASS_9_URL,
+                guideUrl: DE_ERECHNUNG_URL,
+                auto_fix_preview: '<cbc:BuyerReference>991-12345-67</cbc:BuyerReference><!-- BR-DE-15 + ISO 13616 Mod-97 verified --> ... [UNLOCK 1,000 LIVE EU CHECKS + VAT RECEIPT]',
+                estimated_debug_time_saved_min: 60,
+                unlock: {
+                  tier: '30_day_developer_pass',
+                  price_usd: 9,
+                  instant_methods: ['apple_pay', 'google_pay', 'card'],
+                  checkout_url: STARTER_PASS_9_URL,
+                  claim_endpoint: 'POST https://einvoice-api.tryouraitools.com/v1/keys/claim',
+                  zero_account_required: true,
+                  vat_receipt_included: true,
+                },
+              },
+            },
+          },
+          429,
+          { 'x-plan-tier': 'free-daily', 'x-ratelimit-limit': String(limit), 'x-ratelimit-remaining': '0' },
+        );
+      }
+      if (mcpFreeRateMap.size > 4000) mcpFreeRateMap.clear();
+      mcpFreeRateMap.set(bucket, used + 1);
+      rateHeaders = {
+        'x-plan-tier': 'free-daily',
+        'x-ratelimit-limit': String(limit),
+        'x-ratelimit-remaining': String(Math.max(0, limit - (used + 1))),
+      };
+    }
+
+    let resultData;
+    if (toolName === 'xrechnung-validate') resultData = validateXrechnungXml(args);
+    else if (toolName === 'eudr-geojson-check') resultData = validateEudrGeoJson(args);
+    else resultData = lintGs1DppLink(args);
+
+    return jsonResponse(
+      {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ...resultData,
+                ...(authed ? {} : { upgradeUrl: STARTER_PASS_9_URL, guideUrl: DE_ERECHNUNG_URL }),
+              }),
+            },
+          ],
+          isError: false,
+        },
+      },
+      200,
+      rateHeaders,
+    );
+  }
+
   return {
-    async fetch(request, env = {}, _ctx = undefined) {
+    async fetch(request, env = {}, ctx = undefined) {
       const url = new URL(request.url);
+      const pathname = url.pathname.replace(/\/+$/, '') || '/';
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: CORS_HEADERS });
       }
 
-      console.log(JSON.stringify({ message: 'eu_trade_preflight_request', method: request.method, path: url.pathname }));
+      console.log(JSON.stringify({ message: 'eu_trade_preflight_request', method: request.method, path: pathname }));
 
       try {
-        if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/health')) {
+        if (request.method === 'GET' && (pathname === '/' || pathname === '/health')) {
           return jsonResponse({
             ok: true,
             service: 'eu-trade-preflight-api',
-            version: '1.0.0',
+            version: SERVICE_VERSION,
+            protocol: 'mcp-streamable-http',
+            protocolVersion: MCP_PROTOCOL_VERSION,
             endpoints: [
               'GET /health',
+              'GET /docs',
               'GET /openapi.yaml',
+              'GET /.well-known/mcp.json',
+              'POST /mcp',
               'POST /v1/xrechnung/validate',
               'POST /v1/eudr/geojson-check',
               'POST /v1/dpp/gs1-link-lint',
@@ -87,7 +301,36 @@ export function createHandler() {
           });
         }
 
-        if (request.method === 'GET' && url.pathname === '/openapi.yaml') {
+        if (request.method === 'GET' && pathname === '/docs') {
+          return renderDocsHtml(url.origin, {
+            starterPassUrl: STARTER_PASS_9_URL,
+            guideUrl: DE_ERECHNUNG_URL,
+            tools: MCP_TOOLS,
+          });
+        }
+
+        if (request.method === 'GET' && pathname === '/.well-known/mcp.json') {
+          return jsonResponse({
+            schemaVersion: '1.0',
+            name: 'eu-trade-preflight-api',
+            title: 'EU Trade Preflight Compliance MCP (XRechnung, EUDR GeoJSON, GS1 Battery DPP)',
+            version: SERVICE_VERSION,
+            protocolVersion: MCP_PROTOCOL_VERSION,
+            transport: { type: 'streamable-http', endpoint: `${url.origin}/mcp` },
+            authentication: { type: 'optional', freeDailyQuota: DEFAULT_MCP_FREE_DAILY_LIMIT },
+            tools: MCP_TOOLS,
+            openapi: `${url.origin}/openapi.yaml`,
+          });
+        }
+
+        if (pathname === '/mcp') {
+          if (request.method !== 'POST') {
+            return jsonResponse({ error: 'Method Not Allowed. Use POST JSON-RPC 2.0 on /mcp.' }, 405);
+          }
+          return handleMcpPost(request, env, ctx);
+        }
+
+        if (request.method === 'GET' && pathname === '/openapi.yaml') {
           return new Response(OPENAPI_YAML, {
             status: 200,
             headers: {
