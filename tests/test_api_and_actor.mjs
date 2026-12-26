@@ -152,7 +152,23 @@ test('POST /mcp supports anonymous initialize & tools/list (200) and 3/day in-me
     { RAPIDAPI_PROXY_SECRET: 'strict-secret' },
   );
   assert.equal(listRes.status, 200);
-  assert.equal((await listRes.json()).result.tools.length, 3);
+  assert.equal((await listRes.json()).result.tools.length, 4);
+
+  const getMcp = await worker.fetch(new Request('https://eu-trade.example.com/mcp'), {});
+  assert.equal(getMcp.status, 405);
+  assert.equal(getMcp.headers.get('allow'), 'POST, OPTIONS');
+
+  const validFa3 = `<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/"><Naglowek><KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza><WariantFormularza>3</WariantFormularza><DataWytworzeniaFa>2026-04-15T10:30:00Z</DataWytworzeniaFa></Naglowek><Podmiot1><DaneIdentyfikacyjne><NIP>5260001246</NIP></DaneIdentyfikacyjne></Podmiot1><Podmiot2><DaneIdentyfikacyjne><NIP>1234563218</NIP></DaneIdentyfikacyjne></Podmiot2><Fa><KodWaluty>PLN</KodWaluty><P_1>2026-04-15</P_1><P_2>FV/1</P_2><P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1><P_15>123.00</P_15><Adnotacje/><RodzajFaktury>VAT</RodzajFaktury><FaWiersz><P_11>100.00</P_11></FaWiersz></Fa></Faktura>`;
+  const ksefRes = await worker.fetch(
+    new Request('https://eu-trade.example.com/v1/ksef/fa3-validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-RapidAPI-Proxy-Secret': 'strict-secret' },
+      body: JSON.stringify({ invoiceXml: validFa3 }),
+    }),
+    { RAPIDAPI_PROXY_SECRET: 'strict-secret' },
+  );
+  assert.equal(ksefRes.status, 200);
+  assert.equal((await ksefRes.json()).valid, true);
 
   // Free anonymous tool call succeeds up to MCP_FREE_DAILY_LIMIT (1), then 429 pointing to $9 Starter Pass
   const call1 = await worker.fetch(

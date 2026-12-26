@@ -1,6 +1,7 @@
 import { timingSafeEqual as nodeTimingSafeEqual } from 'node:crypto';
 import { OPENAPI_YAML } from './openapiSpec.mjs';
 import { lintGs1DppLink, validateEudrGeoJson, validateXrechnungXml } from './validators.mjs';
+import { validateKsefFa3Xml } from './ksefFa3.mjs';
 import { renderDocsHtml } from './docsHtml.mjs';
 
 const CORS_HEADERS = {
@@ -68,6 +69,23 @@ const MCP_TOOLS = Object.freeze([
       type: 'object',
       required: ['digitalLinkUrl'],
       properties: { digitalLinkUrl: { type: 'string', description: 'GS1 Digital Link URL (e.g. https://id.gs1.org/01/.../21/...)' } },
+    },
+  },
+  {
+    name: 'ksef-fa3-validate',
+    description:
+      'Validate Poland KSeF FA(3) structured XML invoices (namespace 2025/06/25/13775, strict XSD element order, NIP Mod-11, buyer NrVatUE routing trap, P_15 & FaWiersz totals, fix hints).',
+    annotations: {
+      title: 'Poland KSeF FA(3) XML Invoice Validator',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['invoiceXml'],
+      properties: { invoiceXml: { type: 'string', description: 'Raw Poland KSeF FA(3) <Faktura> XML content' } },
     },
   },
 ]);
@@ -176,7 +194,7 @@ export function createHandler() {
 
     const toolName = String(rpc?.params?.name || '');
     const args = rpc?.params?.arguments && typeof rpc.params.arguments === 'object' ? rpc.params.arguments : {};
-    if (!['xrechnung-validate', 'eudr-geojson-check', 'gs1-dpp-link-lint'].includes(toolName)) {
+    if (!['xrechnung-validate', 'eudr-geojson-check', 'gs1-dpp-link-lint', 'ksef-fa3-validate'].includes(toolName)) {
       return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Unknown tool: ${toolName}` } });
     }
 
@@ -255,6 +273,7 @@ export function createHandler() {
     let resultData;
     if (toolName === 'xrechnung-validate') resultData = validateXrechnungXml(args);
     else if (toolName === 'eudr-geojson-check') resultData = validateEudrGeoJson(args);
+    else if (toolName === 'ksef-fa3-validate') resultData = validateKsefFa3Xml(args);
     else resultData = lintGs1DppLink(args);
 
     return jsonResponse(
@@ -304,6 +323,7 @@ export function createHandler() {
               'GET /.well-known/mcp.json',
               'POST /mcp',
               'POST /v1/xrechnung/validate',
+              'POST /v1/ksef/fa3-validate',
               'POST /v1/eudr/geojson-check',
               'POST /v1/dpp/gs1-link-lint',
             ],
@@ -347,7 +367,7 @@ export function createHandler() {
           const llmsTxt = [
             '# EU Trade Preflight Compliance MCP',
             '',
-            '> Stateless Streamable-HTTP MCP and REST API validating German XRechnung 3.0 / EN 16931 XML invoices, EU EUDR GeoJSON polygons, and GS1 Battery DPP digital links.',
+            '> Stateless Streamable-HTTP MCP and REST API validating German XRechnung 3.0 / EN 16931 XML invoices, Poland KSeF FA(3) XML invoices, EU EUDR GeoJSON polygons, and GS1 Battery DPP digital links.',
             '',
             '## Core Endpoints',
             `- [Interactive Docs](${url.origin}/docs): Quickstart curl and MCP configuration guides.`,
@@ -386,7 +406,7 @@ export function createHandler() {
 
         if (pathname === '/mcp') {
           if (request.method !== 'POST') {
-            return jsonResponse({ error: 'Method Not Allowed. Use POST JSON-RPC 2.0 on /mcp.' }, 405);
+            return jsonResponse({ error: 'Method Not Allowed. Use POST JSON-RPC 2.0 on /mcp.' }, 405, { Allow: 'POST, OPTIONS' });
           }
           return handleMcpPost(request, env, ctx);
         }
@@ -416,6 +436,7 @@ export function createHandler() {
               '/.well-known/mcp.json': { get: { summary: 'MCP discovery card', responses: { '200': { description: 'MCP manifest' } } } },
               '/mcp': { post: { summary: 'Streamable-HTTP MCP JSON-RPC 2.0 endpoint (2 free calls/day)', responses: { '200': { description: 'JSON-RPC response' }, '429': { description: 'Daily free quota reached' } } } },
               '/v1/xrechnung/validate': { post: { summary: 'Validate German XRechnung 3.0 / EN 16931 XML', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
+              '/v1/ksef/fa3-validate': { post: { summary: 'Validate Poland KSeF FA(3) structured XML invoice', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
               '/v1/eudr/geojson-check': { post: { summary: 'Validate EUDR GeoJSON polygon topology & 6-decimal precision', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
               '/v1/dpp/gs1-link-lint': { post: { summary: 'Validate EU Battery DPP GS1 Digital Link URI & GTIN', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
             },
@@ -439,6 +460,9 @@ export function createHandler() {
         const body = await readBoundedJsonBody(request);
         if (url.pathname === '/v1/xrechnung/validate') {
           return jsonResponse(validateXrechnungXml(body));
+        }
+        if (url.pathname === '/v1/ksef/fa3-validate') {
+          return jsonResponse(validateKsefFa3Xml(body));
         }
         if (url.pathname === '/v1/eudr/geojson-check') {
           return jsonResponse(validateEudrGeoJson(body));
