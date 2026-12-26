@@ -21,6 +21,16 @@
       "eventTitle": "EU Battery DPP GS1 Digital Link & GTIN Linter",
       "eventDescription": "Checks GS1 Digital Link HTTPS path AIs and GTIN Mod-10 check digit.",
       "eventPriceUsd": 0.003
+    },
+    "ksef-fa3-validate": {
+      "eventTitle": "Poland KSeF FA(3) Structured XML Validation",
+      "eventDescription": "Validates FA(3) namespace 2025/06/25/13775, strict XSD element order, NIP Mod-11, buyer NrVatUE routing traps, and P_15/FaWiersz totals.",
+      "eventPriceUsd": 0.005
+    },
+    "invoice-patch": {
+      "eventTitle": "Auto-Patched XRechnung / KSeF FA(3) XML + SHA-256 Technical Report",
+      "eventDescription": "Applies deterministic schema/routing fixes and emits input/output SHA-256 Technical Schema Conformance Report (not a legal/tax certificate).",
+      "eventPriceUsd": 0.05
     }
   }
 }

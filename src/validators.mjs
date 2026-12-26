@@ -15,6 +15,9 @@ function firstTagText(xml, tagNames) {
   return null;
 }
 
+import { validateKsefFa3Xml } from './ksefFa3.mjs';
+import { buildPatchedComplianceXml } from './xmlPatcher.mjs';
+
 export function isValidIbanMod97(rawIban) {
   const s = String(rawIban || '').replace(/\s+/g, '').toUpperCase();
   if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(s)) return false;
@@ -387,7 +390,13 @@ export async function executeTradePreflight(payload = {}, { mode = 'batch_all', 
     checks.push(['eudr-geojson-check', () => validateEudrGeoJson({ geojson: payload.geojson })]);
   }
   if ((mode === 'batch_all' || mode === 'dpp-gs1-link-lint') && payload.digitalLinkUrl !== undefined) {
-    checks.push(['dpp-gs1-link-lint', () => lintGs1DppLink({ digitalLinkUrl: payload.digitalLinkUrl })]);
+    checks.push(['dpp-gs1-link-lint', async () => lintGs1DppLink({ digitalLinkUrl: payload.digitalLinkUrl })]);
+  }
+  if (mode === 'ksef-fa3-validate' && payload.invoiceXml !== undefined) {
+    checks.push(['ksef-fa3-validate', async () => validateKsefFa3Xml({ invoiceXml: payload.invoiceXml })]);
+  }
+  if (mode === 'invoice-patch' && payload.invoiceXml !== undefined) {
+    checks.push(['invoice-patch', async () => buildPatchedComplianceXml({ invoiceXml: payload.invoiceXml })]);
   }
 
   for (const [evName, fn] of checks) {
@@ -397,7 +406,7 @@ export async function executeTradePreflight(payload = {}, { mode = 'batch_all', 
         return { mode, verdict: 'HALTED_BY_CHARGE_LIMIT', passedCount, errorCount, summary, findings };
       }
     }
-    const res = fn();
+    const res = await fn();
     summary[evName] = res;
     if (res.valid) passedCount += 1;
     else errorCount += res.findings.length;

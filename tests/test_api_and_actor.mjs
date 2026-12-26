@@ -101,7 +101,22 @@ test('Cloudflare Worker enforces fail-closed 401 auth and serves /health + /open
 
 test('Apify MCP Actor #12 JSON-RPC & PPE charge limit halt operate accurately', async () => {
   const listRes = await handleMcpJsonRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-  assert.equal(listRes.result.tools.length, 3);
+  assert.equal(listRes.result.tools.length, 5);
+  const patchRes = await handleMcpJsonRpc({
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'tools/call',
+    params: {
+      name: 'invoice-patch',
+      arguments: {
+        invoiceXml: '<Faktura xmlns="http://crd.gov.pl/wzor/2023/06/29/12648/"><Naglowek><KodFormularza kodSystemowy="FA (2)" wersjaSchemy="1-0E">FA</KodFormularza><WariantFormularza>2</WariantFormularza><DataWytworzeniaFa>2026-04-15T10:30:00Z</DataWytworzeniaFa></Naglowek><Podmiot1><DaneIdentyfikacyjne><NIP>PL5260001246</NIP></DaneIdentyfikacyjne></Podmiot1><Podmiot2><DaneIdentyfikacyjne><NrVatUE>PL1234563218</NrVatUE></DaneIdentyfikacyjne></Podmiot2><Fa><KodWaluty>PLN</KodWaluty><P_1>2026-04-15</P_1><P_2>FV/1</P_2><P_15>100.00</P_15><Adnotacje/><RodzajFaktury>VAT</RodzajFaktury></Fa></Faktura>',
+      },
+    },
+  });
+  const patchPayload = JSON.parse(patchRes.result.content[0].text);
+  assert.equal(patchPayload.verdict, 'PASS');
+  assert.ok(patchPayload.summary['invoice-patch'].patchedXml.includes('2025/06/25/13775'));
+  assert.ok(patchPayload.summary['invoice-patch'].technicalConformanceReport.disclaimer.includes('not a legal/tax certificate'));
 
   const tmpStorage = fs.mkdtempSync(path.join(os.tmpdir(), 'trade-mcp-'));
   try {

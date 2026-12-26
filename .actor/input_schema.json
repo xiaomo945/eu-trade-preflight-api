@@ -8,7 +8,7 @@
       "type": "string",
       "editor": "select",
       "description": "Run XRechnung EN 16931 XML audit, EUDR GeoJSON topology audit, GS1 DPP Digital Link lint, or batch_all.",
-      "enum": ["xrechnung-validate", "eudr-geojson-check", "dpp-gs1-link-lint", "batch_all"],
+      "enum": ["xrechnung-validate", "ksef-fa3-validate", "invoice-patch", "eudr-geojson-check", "dpp-gs1-link-lint", "batch_all"],
       "default": "batch_all"
     },
     "invoiceXml": {

@@ -30,6 +30,24 @@ export const MCP_TOOLS = [
       required: ['digitalLinkUrl'],
     },
   },
+  {
+    name: 'ksef-fa3-validate',
+    description: 'Validate Poland KSeF FA(3) XML (namespace 2025/06/25/13775, strict XSD order, NIP Mod-11, buyer NrVatUE routing trap).',
+    inputSchema: {
+      type: 'object',
+      properties: { invoiceXml: { type: 'string' } },
+      required: ['invoiceXml'],
+    },
+  },
+  {
+    name: 'invoice-patch',
+    description: 'Auto-patch XRechnung 3.0 / Poland KSeF FA(3) XML with input/output SHA-256 Technical Schema Conformance Report (not a legal/tax certificate).',
+    inputSchema: {
+      type: 'object',
+      properties: { invoiceXml: { type: 'string' } },
+      required: ['invoiceXml'],
+    },
+  },
 ];
 
 export async function handleMcpJsonRpc(request, { ppeBilling = null } = {}) {
@@ -56,7 +74,7 @@ export async function handleMcpJsonRpc(request, { ppeBilling = null } = {}) {
   if (method === 'tools/call') {
     const toolName = request.params?.name;
     const args = request.params?.arguments || {};
-    if (!['xrechnung-validate', 'eudr-geojson-check', 'dpp-gs1-link-lint'].includes(toolName)) {
+    if (!['xrechnung-validate', 'eudr-geojson-check', 'dpp-gs1-link-lint', 'ksef-fa3-validate', 'invoice-patch'].includes(toolName)) {
       return { jsonrpc: '2.0', id, error: { code: -32601, message: `Unknown MCP tool: ${toolName}` } };
     }
     const res = await executeTradePreflight(args, { mode: toolName, ppeBilling });
