@@ -309,6 +309,56 @@ export function createHandler() {
           });
         }
 
+        if (request.method === 'GET' && pathname === '/robots.txt') {
+          const robotsTxt = [
+            'User-agent: *',
+            'Allow: /',
+            '',
+            'User-agent: GPTBot',
+            'Allow: /',
+            '',
+            'User-agent: OAI-SearchBot',
+            'Allow: /',
+            '',
+            'User-agent: PerplexityBot',
+            'Allow: /',
+            '',
+            'User-agent: ClaudeBot',
+            'Allow: /',
+            '',
+          ].join('\n');
+          return new Response(robotsTxt, {
+            status: 200,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', ...CORS_HEADERS },
+          });
+        }
+
+        if (request.method === 'GET' && pathname === '/llms.txt') {
+          const llmsTxt = [
+            '# EU Trade Preflight Compliance MCP',
+            '',
+            '> Stateless Streamable-HTTP MCP and REST API validating German XRechnung 3.0 / EN 16931 XML invoices, EU EUDR GeoJSON polygons, and GS1 Battery DPP digital links.',
+            '',
+            '## Core Endpoints',
+            `- [Interactive Docs](${url.origin}/docs): Quickstart curl and MCP configuration guides.`,
+            `- [MCP Discovery Card](${url.origin}/.well-known/mcp.json): Machine-readable Streamable-HTTP tool manifest.`,
+            `- [MCP Endpoint](${url.origin}/mcp): JSON-RPC 2.0 endpoint (3 free calls/day per IP, zero signup).`,
+            `- [OpenAPI 3.1 Spec](${url.origin}/openapi.yaml): Full HTTP schema.`,
+            '',
+            '## Pricing',
+            '- Free MCP Sandbox: 3 calls/day per IP, no signup required.',
+            '- 30-Day Starter Pass: $9 one-time for 30 days (no auto-renew) via Creem.',
+            '',
+            '## Related Compliance Guides',
+            '- [German E-Rechnung 2027 Guide](https://einvoice-api.tryouraitools.com/de-erechnung-2027/): XRechnung & ZUGFeRD validator companion.',
+            '',
+          ].join('\n');
+          return new Response(llmsTxt, {
+            status: 200,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', ...CORS_HEADERS },
+          });
+        }
+
         if (request.method === 'GET' && pathname === '/.well-known/mcp.json') {
           return jsonResponse({
             schemaVersion: '1.0',
