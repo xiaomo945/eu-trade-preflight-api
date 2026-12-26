@@ -23,3 +23,6 @@ Stateless deterministic validation microservice (`<10ms` execution, zero DB rete
 ## Security Model (Fail-Closed)
 
 All `/v1/*` Worker endpoints enforce constant-time comparison against `X-RapidAPI-Proxy-Secret` (`ALLOW_UNAUTHENTICATED_DEMO = "false"` by default). Public discovery routes: `GET /health` and `GET /openapi.yaml`.
+
+## 2027 EU CBAM & E-Invoice Free Checklists
+- [EU CBAM Omnibus 2025/2083 Checklist (DP-28)](https://gist.github.com/xiaomo945/094320967eaabfdd92a32836b2f0f43e) · [Poland KSeF 2.0 FA(3) Pre-Flight (DP-29)](https://gist.github.com/xiaomo945/5dee964217baed5efc403edf9e991e7b) · [All 26 Q1 Checklists](https://gist.github.com/xiaomo945/1f9313d6413dcced0ee33b0f5e3bfce5)
