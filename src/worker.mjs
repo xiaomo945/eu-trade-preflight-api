@@ -390,6 +390,27 @@ export function createHandler() {
           });
         }
 
+        if (request.method === 'GET' && pathname === '/openapi.json') {
+          return jsonResponse({
+            openapi: '3.1.0',
+            info: {
+              title: '2027 EU Trade Preflight Compliance API & MCP (XRechnung, EUDR GeoJSON, GS1 DPP)',
+              version: SERVICE_VERSION,
+              description: 'Stateless validation for German XRechnung 3.0 / EN 16931 XML invoices, EUDR GeoJSON polygons, and EU Battery DPP GS1 Digital Links.',
+            },
+            servers: [{ url: url.origin }],
+            paths: {
+              '/health': { get: { summary: 'Service health check', responses: { '200': { description: 'OK' } } } },
+              '/docs': { get: { summary: 'Interactive HTML documentation', responses: { '200': { description: 'HTML docs' } } } },
+              '/.well-known/mcp.json': { get: { summary: 'MCP discovery card', responses: { '200': { description: 'MCP manifest' } } } },
+              '/mcp': { post: { summary: 'Streamable-HTTP MCP JSON-RPC 2.0 endpoint (3 free calls/day)', responses: { '200': { description: 'JSON-RPC response' }, '429': { description: 'Daily free quota reached' } } } },
+              '/v1/xrechnung/validate': { post: { summary: 'Validate German XRechnung 3.0 / EN 16931 XML', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
+              '/v1/eudr/geojson-check': { post: { summary: 'Validate EUDR GeoJSON polygon topology & 6-decimal precision', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
+              '/v1/dpp/gs1-link-lint': { post: { summary: 'Validate EU Battery DPP GS1 Digital Link URI & GTIN', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
+            },
+          });
+        }
+
         if (!(await isAuthorized(request, env))) {
           return jsonResponse(
             {
