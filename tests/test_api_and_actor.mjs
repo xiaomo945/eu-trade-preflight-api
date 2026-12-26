@@ -125,3 +125,66 @@ test('Apify MCP Actor #12 JSON-RPC & PPE charge limit halt operate accurately', 
     fs.rmSync(tmpStorage, { recursive: true, force: true });
   }
 });
+
+test('POST /mcp supports anonymous initialize & tools/list (200) and 3/day in-memory free tools/call + 429 upgrade', async () => {
+  const wk = await worker.fetch(new Request('https://eu-trade.example.com/.well-known/mcp.json'), {});
+  assert.equal(wk.status, 200);
+  const wkJson = await wk.json();
+  assert.equal(wkJson.transport.endpoint, 'https://eu-trade.example.com/mcp');
+
+  const initRes = await worker.fetch(
+    new Request('https://eu-trade.example.com/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
+    }),
+    { RAPIDAPI_PROXY_SECRET: 'strict-secret' },
+  );
+  assert.equal(initRes.status, 200);
+  assert.equal((await initRes.json()).result.protocolVersion, '2024-11-05');
+
+  const listRes = await worker.fetch(
+    new Request('https://eu-trade.example.com/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+    }),
+    { RAPIDAPI_PROXY_SECRET: 'strict-secret' },
+  );
+  assert.equal(listRes.status, 200);
+  assert.equal((await listRes.json()).result.tools.length, 3);
+
+  // Free anonymous tool call succeeds up to MCP_FREE_DAILY_LIMIT (1), then 429 pointing to $9 Starter Pass
+  const call1 = await worker.fetch(
+    new Request('https://eu-trade.example.com/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.44' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'gs1-dpp-link-lint', arguments: { digitalLinkUrl: 'https://id.gs1.org/01/04012345678901/21/B1' } },
+      }),
+    }),
+    { RAPIDAPI_PROXY_SECRET: 'strict-secret', MCP_FREE_DAILY_LIMIT: '1' },
+  );
+  assert.equal(call1.status, 200);
+  assert.equal(call1.headers.get('x-ratelimit-remaining'), '0');
+
+  const call2 = await worker.fetch(
+    new Request('https://eu-trade.example.com/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.44' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'gs1-dpp-link-lint', arguments: { digitalLinkUrl: 'https://id.gs1.org/01/04012345678901/21/B1' } },
+      }),
+    }),
+    { RAPIDAPI_PROXY_SECRET: 'strict-secret', MCP_FREE_DAILY_LIMIT: '1' },
+  );
+  assert.equal(call2.status, 429);
+  const c2Json = await call2.json();
+  assert.ok(String(c2Json.error.data.upgradeUrl).includes('prod_2yrRHr0OZdowtBmDmryynL'));
+});

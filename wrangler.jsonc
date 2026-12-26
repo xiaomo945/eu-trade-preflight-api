@@ -4,6 +4,12 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "eu-trade-api.tryouraitools.com",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "logs": {
@@ -15,6 +21,12 @@
       "head_sampling_rate": 0.1
     }
   },
+  "services": [
+    {
+      "binding": "REVOPS_WORKER",
+      "service": "revops-try-worker"
+    }
+  ],
   "vars": {
     "ALLOW_UNAUTHENTICATED_DEMO": "false"
   }
