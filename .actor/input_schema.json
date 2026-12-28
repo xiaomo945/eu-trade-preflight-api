@@ -15,7 +15,7 @@
       "title": "German XRechnung / EN 16931 Invoice XML",
       "type": "string",
       "editor": "textarea",
-      "description": "UBL 2.1 or CII XML invoice snippet to verify BT fields, IBAN Mod-97 & tax rounding.",
+      "description": "Partial UBL 2.1 checks for selected fields, IBAN checksum and tax arithmetic. CII is unsupported.",
       "default": "<Invoice><cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID><cbc:ID>INV-2027-001</cbc:ID><cbc:IssueDate>2027-01-15</cbc:IssueDate><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:BuyerReference>991-12345-12</cbc:BuyerReference><cac:PaymentMeans><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans><cac:TaxTotal><cbc:TaxAmount>19.00</cbc:TaxAmount></cac:TaxTotal><cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount>100.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount>119.00</cbc:TaxInclusiveAmount></cac:LegalMonetaryTotal></Invoice>"
     },
     "geojson": {

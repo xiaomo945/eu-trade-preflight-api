@@ -219,3 +219,44 @@ test('POST /mcp supports anonymous initialize & tools/list (200) and 2/day in-me
   const c2Json = await call2.json();
   assert.ok(String(c2Json.error.data.upgradeUrl).includes('prod_2yrRHr0OZdowtBmDmryynL'));
 });
+import { executeTradePreflight } from '../src/validators.mjs';
+
+const ciiSample = '<?xml version="1.0"?>\n<!-- <Invoice/> --><rsm:CrossIndustryInvoice xmlns:rsm="urn:demo"><Invoice/></rsm:CrossIndustryInvoice>';
+test('unsupported roots produce one diagnostic and never claim missing fields', () => {
+  for (const invoiceXml of [ciiSample, '<CrossIndustryInvoice/>', '<wrapper><Invoice/></wrapper>', '<Invoice-extra/>']) {
+    const result = validateXrechnungXml({ invoiceXml });
+    assert.equal(result.valid, false);
+    assert.equal(result.evaluated, false);
+    assert.deepEqual(result.findings.map(f => f.code), [invoiceXml.includes('CrossIndustryInvoice') ? 'XR_CII_UNSUPPORTED' : 'XR_UNRECOGNIZED_ROOT_SCHEMA']);
+  }
+});
+
+test('missing totals do not silently become zero and malformed VAT does not pass', () => {
+  const xml = '<ubl:Invoice><CustomizationID>en16931</CustomizationID><ID>A</ID><IssueDate>2026-12-01</IssueDate><DocumentCurrencyCode>EUR</DocumentCurrencyCode><BuyerReference>REF</BuyerReference>';
+  const check = (v) => validateXrechnungXml({ invoiceXml: xml + v + '</ubl:Invoice>' });
+  const totals = '<TaxExclusiveAmount>0</TaxExclusiveAmount><TaxInclusiveAmount>0</TaxInclusiveAmount>';
+  for (const v of ['', totals, totals + '<TaxAmount>oops</TaxAmount>']) {
+    assert.deepEqual(check(v).findings.map(f => f.code), ['XR_MISSING_MONETARY_TOTALS']);
+  }
+  assert.equal(check(totals + '<TaxAmount>0.00</TaxAmount>').valid, true);
+});
+
+test('unsupported invoice skips only its own event in a mixed batch', async () => {
+  const calls = [];
+  const ppeBilling = { charge: async name => { calls.push(name); return {}; } };
+  const out = await executeTradePreflight({ invoiceXml: ciiSample, digitalLinkUrl: 'https://id.gs1.org/01/04012345678901/21/B1' }, { ppeBilling });
+  assert.deepEqual(calls, ['dpp-gs1-link-lint']);
+  assert.equal(out.passedCount, 1);
+  assert.equal(out.summary['xrechnung-validate'].evaluated, false);
+  await executeTradePreflight({ invoiceXml: '<Invoice/>' }, { ppeBilling });
+  assert.deepEqual(calls, ['dpp-gs1-link-lint', 'xrechnung-validate']);
+});
+
+test('worker reports CII as unsupported without UBL diagnostics', async () => {
+  const response = await worker.fetch(new Request('https://api.example.com/v1/xrechnung/validate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RapidAPI-Proxy-Secret': 'test-only' },
+    body: JSON.stringify({ invoiceXml: ciiSample }),
+  }), { RAPIDAPI_PROXY_SECRET: 'test-only' });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).findings[0].code, 'XR_CII_UNSUPPORTED');
+});

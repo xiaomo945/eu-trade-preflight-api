@@ -23,7 +23,7 @@ const MCP_TOOLS = Object.freeze([
   {
     name: 'xrechnung-validate',
     description:
-      'Validate German XRechnung 3.0 / EN 16931 UBL XML invoices (ISO 13616 Mod-97 IBAN, BR-DE-15 Leitweg-ID, BR-CO-15 tax sum math).',
+      'Partial UBL 2.1 checks for selected fields, IBAN checksum and tax arithmetic. CII is unsupported.',
     annotations: {
       title: 'German XRechnung 3.0 / EN 16931 Validator',
       readOnlyHint: true,
@@ -34,7 +34,7 @@ const MCP_TOOLS = Object.freeze([
     inputSchema: {
       type: 'object',
       required: ['invoiceXml'],
-      properties: { invoiceXml: { type: 'string', description: 'Raw UBL/CII XML invoice content' } },
+      properties: { invoiceXml: { type: 'string', description: 'UBL 2.1 Invoice XML only' } },
     },
   },
   {

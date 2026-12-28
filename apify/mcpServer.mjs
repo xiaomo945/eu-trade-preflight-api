@@ -5,7 +5,7 @@ import { executeTradePreflight } from '../src/validators.mjs';
 export const MCP_TOOLS = [
   {
     name: 'xrechnung-validate',
-    description: 'Validate German XRechnung / EN 16931 XML (UBL 2.1 or CII) for mandatory BT fields, Leitweg-ID, IBAN Mod-97 & tax math.',
+    description: 'Partial UBL 2.1 checks for selected fields, IBAN checksum and tax arithmetic. CII is unsupported.',
     inputSchema: {
       type: 'object',
       properties: { invoiceXml: { type: 'string' } },

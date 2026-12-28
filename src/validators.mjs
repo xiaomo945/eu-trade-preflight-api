@@ -1,6 +1,6 @@
 /**
  * Deterministic Stateless Validators for 2027 EU Trade Preflight API & MCP:
- *   1. German XRechnung / EN 16931 XML (UBL 2.1 & CII)
+ *   1. German XRechnung / EN 16931 XML (partial UBL 2.1)
  *   2. EUDR TRACES NT GeoJSON Polygons (closure, right-hand winding, self-intersection, >=6 decimal precision)
  *   3. EU Battery DPP GS1 Digital Link + GTIN Mod-10 check digit
  */
@@ -34,8 +34,16 @@ export function isValidIbanMod97(rawIban) {
   return rem === 1;
 }
 
+// Only inspect the document element, never a nested Invoice.
+function invoiceSyntax(xml) {
+  const prolog = /^(?:\s|<\?[\s\S]*?\?>|<!--[\s\S]*?-->)+/;
+  const root = /^<(?:[\w.-]+:)?([\w.-]+)(?=[\s/>])/.exec(xml.replace(prolog, ''))?.[1];
+  if (root === 'Invoice') return 'UBL_2_1';
+  return root === 'CrossIndustryInvoice' ? 'UN_CEFACT_CII' : 'UNKNOWN';
+}
+
 export function validateXrechnungXml({ invoiceXml = '' } = {}) {
-  const xml = String(invoiceXml || '').trim();
+  const xml = typeof invoiceXml === 'string' ? invoiceXml.trim() : '';
   const findings = [];
 
   if (!xml || xml.length > 262144) {
@@ -46,14 +54,20 @@ export function validateXrechnungXml({ invoiceXml = '' } = {}) {
     };
   }
 
-  const isUbl = /<(?:[A-Za-z0-9_-]+:)?Invoice\b/i.test(xml);
-  const isCii = /<(?:[A-Za-z0-9_-]+:)?CrossIndustryInvoice\b/i.test(xml);
-  if (!isUbl && !isCii) {
-    findings.push({
-      code: 'XR_UNRECOGNIZED_ROOT_SCHEMA',
-      severity: 'CRITICAL',
-      detail: 'Root element is neither UBL 2.1 <Invoice> nor UN/CEFACT <CrossIndustryInvoice>.',
-    });
+  const syntax = invoiceSyntax(xml);
+  if (syntax !== 'UBL_2_1') {
+    const cii = syntax === 'UN_CEFACT_CII';
+    return {
+      valid: false, evaluated: false, syntax,
+      standard: 'EN 16931 / German XRechnung 3.0',
+      findings: [{
+        code: cii ? 'XR_CII_UNSUPPORTED' : 'XR_UNRECOGNIZED_ROOT_SCHEMA',
+        severity: 'HIGH',
+        detail: cii
+          ? 'CII detected. No fields were checked. Use a CII-capable validator or export UBL 2.1 from the source system.'
+          : 'Expected a UBL Invoice root. No fields were checked.',
+      }],
+    };
   }
 
   const customizationId = firstTagText(xml, ['CustomizationID']);
@@ -99,7 +113,9 @@ export function validateXrechnungXml({ invoiceXml = '' } = {}) {
   const net = Number(taxExclRaw);
   const vat = Number(taxAmtRaw || 0);
   const gross = Number(taxInclRaw);
-  if (Number.isFinite(net) && Number.isFinite(gross)) {
+  // Number(null) is zero. Absent totals must not pass as a zero invoice.
+  if ([taxExclRaw, taxAmtRaw, taxInclRaw].every(v =>
+    v !== null && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v) && Number.isFinite(Number(v)))) {
     if (Math.abs((net + vat) - gross) > 0.011) {
       findings.push({
         code: 'XR_BR_CO_15_TAX_SUM_MISMATCH',
@@ -111,14 +127,14 @@ export function validateXrechnungXml({ invoiceXml = '' } = {}) {
     findings.push({
       code: 'XR_MISSING_MONETARY_TOTALS',
       severity: 'HIGH',
-      detail: 'Missing LegalMonetaryTotal amounts (TaxExclusiveAmount / TaxInclusiveAmount).',
+      detail: 'Cannot check the sum. Supply numeric TaxExclusiveAmount, TaxAmount and TaxInclusiveAmount.',
     });
   }
 
   return {
     valid: findings.length === 0,
     standard: 'EN 16931 / German XRechnung 3.0',
-    syntax: isUbl ? 'UBL_2_1' : isCii ? 'UN_CEFACT_CII' : 'UNKNOWN',
+    syntax, evaluated: true,
     extracted: { invoiceId, issueDate, currency, buyerRef, customizationId, ibanChecked: iban || null },
     findings,
   };
@@ -400,7 +416,10 @@ export async function executeTradePreflight(payload = {}, { mode = 'batch_all', 
   }
 
   for (const [evName, fn] of checks) {
-    if (ppeBilling) {
+    const skipInvoiceCharge = evName === 'xrechnung-validate' &&
+      (typeof payload.invoiceXml !== 'string' || payload.invoiceXml.trim().length > 262144 ||
+       invoiceSyntax(payload.invoiceXml.trim()) !== 'UBL_2_1');
+    if (ppeBilling && !skipInvoiceCharge) {
       const ch = await ppeBilling.charge(evName, 1);
       if (ch.eventChargeLimitReached) {
         return { mode, verdict: 'HALTED_BY_CHARGE_LIMIT', passedCount, errorCount, summary, findings };
