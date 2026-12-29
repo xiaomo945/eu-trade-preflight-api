@@ -19,6 +19,24 @@ const TEAM_PASS_90D_URL = 'https://www.creem.io/product/prod_1CENIyBiLdpYRZkObnG
 const CLAIM_PORTAL_URL = 'https://einvoice-api.tryouraitools.com/claim';
 const DE_ERECHNUNG_URL = 'https://einvoice-api.tryouraitools.com/de-erechnung-2027/';
 
+function getNextDayResetIso(now = new Date()) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0)).toISOString();
+}
+
+function recordEu402Hit(env, ctx, gate = 'free_quota') {
+  if (!env?.KEYS_KV || typeof env.KEYS_KV.get !== 'function' || typeof env.KEYS_KV.put !== 'function') return;
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `eu:402_hit:${day}:${gate}`;
+  const run = async () => {
+    try {
+      const cur = Number.parseInt((await env.KEYS_KV.get(key)) || '0', 10) || 0;
+      await env.KEYS_KV.put(key, String(cur + 1), { expirationTtl: 14 * 24 * 60 * 60 });
+    } catch {}
+  };
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(run());
+  else run();
+}
+
 const MCP_TOOLS = Object.freeze([
   {
     name: 'xrechnung-validate',
@@ -211,6 +229,12 @@ export function createHandler() {
       const bucket = `eutrade:${ipHash}:${day}`;
       const used = mcpFreeRateMap.get(bucket) || 0;
       if (used >= limit) {
+        const reqOrigin = new URL(request.url).origin;
+        const goSoloUrl = `${reqOrigin}/go/solo`;
+        const goTeamUrl = `${reqOrigin}/go/team`;
+        const pricingUrl = `${reqOrigin}/docs`;
+        const resetAt = getNextDayResetIso(new Date());
+        recordEu402Hit(env, ctx, 'free_quota');
         if (ctx && typeof ctx.waitUntil === 'function') {
           const safeAction = String(toolName || 'mcp_tool').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'mcp_tool';
           const init = {
@@ -229,11 +253,18 @@ export function createHandler() {
             id,
             error: {
               code: -32029,
-              message: `Free daily MCP limit (${limit}/day) reached. Unlock 1,000 live EU E-Invoice & Compliance checks ($9 30-Day Solo Pass, zero auto-renew) at ${STARTER_PASS_9_URL} | $49 90-Day Team Pass (5 devs, 15,000 checks, zero auto-renew): ${TEAM_PASS_90D_URL} | Claim key in 5s: ${CLAIM_PORTAL_URL} | Guide: ${DE_ERECHNUNG_URL}`,
+              message: `${goSoloUrl}\nFree quota reached: ${limit} free calls/day per IP. Quota resets daily at 00:00 UTC (${resetAt}).\n$9 30d Solo Pass (1,000 checks, zero auto-renew) | $49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew): ${goTeamUrl} | Claim key: ${CLAIM_PORTAL_URL} | Guide: ${DE_ERECHNUNG_URL}`,
               data: {
                 code: 'FREE_DAILY_QUOTA_EXCEEDED',
                 limit,
                 remaining: 0,
+                resetAt,
+                reset_at: resetAt,
+                reset_policy: 'Daily at 00:00 UTC',
+                free_daily_limit: limit,
+                upgrade_url: goSoloUrl,
+                team_url: goTeamUrl,
+                pricing_url: pricingUrl,
                 upgradeUrl: STARTER_PASS_9_URL,
                 teamPass90dUrl: TEAM_PASS_90D_URL,
                 claimPortalUrl: CLAIM_PORTAL_URL,
@@ -258,7 +289,7 @@ export function createHandler() {
             },
           },
           429,
-          { 'x-plan-tier': 'free-daily', 'x-ratelimit-limit': String(limit), 'x-ratelimit-remaining': '0' },
+          { 'x-plan-tier': 'free-daily', 'x-ratelimit-limit': String(limit), 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': resetAt },
         );
       }
       if (mcpFreeRateMap.size > 4000) mcpFreeRateMap.clear();
@@ -439,6 +470,22 @@ export function createHandler() {
               '/v1/ksef/fa3-validate': { post: { summary: 'Validate Poland KSeF FA(3) structured XML invoice', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
               '/v1/eudr/geojson-check': { post: { summary: 'Validate EUDR GeoJSON polygon topology & 6-decimal precision', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
               '/v1/dpp/gs1-link-lint': { post: { summary: 'Validate EU Battery DPP GS1 Digital Link URI & GTIN', responses: { '200': { description: 'Validation JSON' }, '401': { description: 'Unauthorized' } } } },
+            },
+          });
+        }
+
+        if ((request.method === 'GET' || request.method === 'HEAD') && (pathname === '/go/solo' || pathname === '/go/team')) {
+          const isTeam = pathname === '/go/team';
+          const base = isTeam ? TEAM_PASS_90D_URL : STARTER_PASS_9_URL;
+          const target = `${base}?utm_source=mcp_429&utm_medium=api&utm_campaign=eu_trade`;
+          if (request.method === 'GET' && !url.searchParams.has('revops_ignore')) {
+            recordEu402Hit(env, ctx, isTeam ? 'click_team' : 'click_solo');
+          }
+          return new Response(null, {
+            status: 302,
+            headers: {
+              Location: target,
+              'Cache-Control': 'no-store',
             },
           });
         }

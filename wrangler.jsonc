@@ -21,6 +21,13 @@
       "head_sampling_rate": 0.1
     }
   },
+  "kv_namespaces": [
+    {
+      "binding": "KEYS_KV",
+      "id": "1dd35bf0cb274766a4f786871c38312e",
+      "preview_id": "1d6303d60ee94d3dac546e07069f2adb"
+    }
+  ],
   "services": [
     {
       "binding": "REVOPS_WORKER",
