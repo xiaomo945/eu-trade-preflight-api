@@ -1,5 +1,5 @@
 /**
- * Deterministic Poland KSeF FA(3) XML Invoice Validator (zero dependencies, zero PII persistence).
+ * Deterministic Poland KSeF FA(3) XML Invoice Validator (zero dependencies, stateless, synthetic-data friendly).
  * Official logical structure namespace: http://crd.gov.pl/wzor/2025/06/25/13775/
  *
  * Checks:

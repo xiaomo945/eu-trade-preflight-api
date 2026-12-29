@@ -69,7 +69,7 @@ export function renderDocsHtml(origin, { starterPassUrl, teamPass90dUrl, guideUr
 </head>
 <body>
   <div class="wrap">
-    <span class="badge">Streamable-HTTP MCP 2024-11-05 &middot; 2 Free Calls/Day &middot; Zero-PII</span>
+    <span class="badge">Streamable-HTTP MCP 2024-11-05 &middot; 2 Free Calls/Day &middot; Stateless</span>
     <h1>EU Trade Preflight Compliance MCP</h1>
     <p class="muted">Zero-install remote MCP validation (no local npm packages or install hooks) for German XRechnung 3.0 / EN 16931 XML, Poland KSeF FA(3) XML, EU Deforestation Regulation (EUDR) GeoJSON polygons, and GS1 Battery Passport Digital Links in Cursor, Claude Desktop, and JetBrains Junie.</p>
 
