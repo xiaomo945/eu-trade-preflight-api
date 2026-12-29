@@ -7,7 +7,7 @@ import { renderDocsHtml } from './docsHtml.mjs';
 
 async function computeEuTradePreview(toolName, args) {
   try {
-    if ((toolName === 'xrechnung-validate' || toolName === 'ksef-fa3-validate') && typeof args?.invoiceXml === 'string' && args.invoiceXml.trim()) {
+    if ((toolName === 'xrechnung-validate' || toolName === 'ksef-fa3-validate') && typeof args?.invoiceXml === 'string' && args.invoiceXml.trim() && args.invoiceXml.length <= 262144) {
       const rep = await buildPatchedComplianceXml({ invoiceXml: args.invoiceXml });
       const beforeLines = String(args.invoiceXml).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       const afterLines = String(rep.patchedXml || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -296,7 +296,8 @@ export function createHandler() {
                 goSoloUrl,
                 ...(previewLine ? [previewLine] : []),
                 `Free quota reached: ${limit} free calls/day per IP. Quota resets daily at 00:00 UTC (${resetAt}).`,
-                `$9 30d Solo Pass (1,000 checks, zero auto-renew) | $49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew): ${goTeamUrl} | Claim key: ${CLAIM_PORTAL_URL} | Guide: ${DE_ERECHNUNG_URL}`,
+                `$9 30d Solo Pass (1,000 checks, zero auto-renew) | $49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew): ${goTeamUrl} | Claim key: ${CLAIM_PORTAL_URL}`,
+                `Scope: $9/$49 passes unlock einvoice-api.tryouraitools.com (XRechnung/Peppol, KSeF FA(3)) and 4 other Track B KV gateways; excludes eu-trade-api.tryouraitools.com (RapidAPI key required here). Guide: ${DE_ERECHNUNG_URL}`,
               ].join('\n'),
               data: {
                 code: 'FREE_DAILY_QUOTA_EXCEEDED',
