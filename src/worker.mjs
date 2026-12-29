@@ -2,7 +2,40 @@ import { timingSafeEqual as nodeTimingSafeEqual } from 'node:crypto';
 import { OPENAPI_YAML } from './openapiSpec.mjs';
 import { lintGs1DppLink, validateEudrGeoJson, validateXrechnungXml } from './validators.mjs';
 import { validateKsefFa3Xml } from './ksefFa3.mjs';
+import { buildPatchedComplianceXml } from './xmlPatcher.mjs';
 import { renderDocsHtml } from './docsHtml.mjs';
+
+async function computeEuTradePreview(toolName, args) {
+  try {
+    if ((toolName === 'xrechnung-validate' || toolName === 'ksef-fa3-validate') && typeof args?.invoiceXml === 'string' && args.invoiceXml.trim()) {
+      const rep = await buildPatchedComplianceXml({ invoiceXml: args.invoiceXml });
+      const beforeLines = String(args.invoiceXml).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const afterLines = String(rep.patchedXml || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const changed = [];
+      for (const l of afterLines) {
+        if (!beforeLines.includes(l)) {
+          changed.push(`+ ${l.slice(0, 140)}`);
+          if (changed.length >= 2) break;
+        }
+      }
+      if (changed.length > 0 && rep.appliedFixes.length > 0) {
+        const locked = Math.max(0, afterLines.length - changed.length);
+        return { patch_preview: `${changed.join('\n')}\n... (+${locked} lines locked)`, errors_fixed: rep.appliedFixes.length };
+      }
+      const diag = toolName === 'ksef-fa3-validate' ? validateKsefFa3Xml(args) : validateXrechnungXml(args);
+      const top = (diag.findings || []).slice(0, 2).map((f) => `- ${f.code}: ${String(f.detail || '').slice(0, 110)}`);
+      return { patch_preview: top.length ? top.join('\n') : null, errors_fixed: 0, errors_detected: (diag.findings || []).length };
+    }
+    if (toolName === 'eudr-geojson-check' || toolName === 'gs1-dpp-link-lint') {
+      const diag = toolName === 'eudr-geojson-check' ? validateEudrGeoJson(args) : lintGs1DppLink(args);
+      const top = (diag.findings || []).slice(0, 2).map((f) => `- ${f.code || f.ruleId}: ${String(f.detail || f.message || '').slice(0, 110)}`);
+      return { patch_preview: top.length ? top.join('\n') : null, errors_fixed: 0, errors_detected: (diag.findings || []).length };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -234,6 +267,12 @@ export function createHandler() {
         const goTeamUrl = `${reqOrigin}/go/team`;
         const pricingUrl = `${reqOrigin}/docs`;
         const resetAt = getNextDayResetIso(new Date());
+        const preview = await computeEuTradePreview(toolName, args);
+        const errorsFixed = preview ? preview.errors_fixed : 0;
+        const patchPreview = preview?.patch_preview || null;
+        const previewLine = patchPreview
+          ? `patch_preview (${errorsFixed > 0 ? `errors_fixed=${errorsFixed}` : `findings=${preview?.errors_detected || 0}`}):\n${patchPreview}`
+          : '';
         recordEu402Hit(env, ctx, 'free_quota');
         if (ctx && typeof ctx.waitUntil === 'function') {
           const safeAction = String(toolName || 'mcp_tool').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'mcp_tool';
@@ -253,23 +292,30 @@ export function createHandler() {
             id,
             error: {
               code: -32029,
-              message: `${goSoloUrl}\nFree quota reached: ${limit} free calls/day per IP. Quota resets daily at 00:00 UTC (${resetAt}).\n$9 30d Solo Pass (1,000 checks, zero auto-renew) | $49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew): ${goTeamUrl} | Claim key: ${CLAIM_PORTAL_URL} | Guide: ${DE_ERECHNUNG_URL}`,
+              message: [
+                goSoloUrl,
+                ...(previewLine ? [previewLine] : []),
+                `Free quota reached: ${limit} free calls/day per IP. Quota resets daily at 00:00 UTC (${resetAt}).`,
+                `$9 30d Solo Pass (1,000 checks, zero auto-renew) | $49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew): ${goTeamUrl} | Claim key: ${CLAIM_PORTAL_URL} | Guide: ${DE_ERECHNUNG_URL}`,
+              ].join('\n'),
               data: {
                 code: 'FREE_DAILY_QUOTA_EXCEEDED',
+                upgrade_url: goSoloUrl,
+                ...(patchPreview ? { patch_preview: patchPreview } : {}),
+                errors_fixed: errorsFixed,
+                team_url: goTeamUrl,
+                pricing_url: pricingUrl,
                 limit,
                 remaining: 0,
                 resetAt,
                 reset_at: resetAt,
                 reset_policy: 'Daily at 00:00 UTC',
                 free_daily_limit: limit,
-                upgrade_url: goSoloUrl,
-                team_url: goTeamUrl,
-                pricing_url: pricingUrl,
                 upgradeUrl: STARTER_PASS_9_URL,
                 teamPass90dUrl: TEAM_PASS_90D_URL,
                 claimPortalUrl: CLAIM_PORTAL_URL,
                 guideUrl: DE_ERECHNUNG_URL,
-                auto_fix_preview: '<cbc:BuyerReference>991-12345-67</cbc:BuyerReference><!-- BR-DE-15 + ISO 13616 Mod-97 verified --> ... [UNLOCK 1,000 LIVE EU CHECKS + VAT RECEIPT]',
+                auto_fix_preview: patchPreview || 'Supply invoiceXml/geojson/digitalLinkUrl to preview deterministic diagnostics and fixes.',
                 estimated_debug_time_saved_min: 60,
                 unlock: {
                   tier: '30_day_developer_pass',
