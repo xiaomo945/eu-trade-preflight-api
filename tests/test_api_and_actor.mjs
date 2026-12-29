@@ -218,4 +218,11 @@ test('POST /mcp supports anonymous initialize & tools/list (200) and 2/day in-me
   assert.equal(call2.status, 429);
   const c2Json = await call2.json();
   assert.ok(String(c2Json.error.data.upgradeUrl).includes('prod_2yrRHr0OZdowtBmDmryynL'));
+
+  const claimRes = await worker.fetch(
+    new Request('https://eu-trade.example.com/claim?checkout_id=ch_test123', { method: 'GET' }),
+    { RAPIDAPI_PROXY_SECRET: 'strict-secret' },
+  );
+  assert.equal(claimRes.status, 302);
+  assert.equal(claimRes.headers.get('location'), 'https://einvoice-api.tryouraitools.com/claim?checkout_id=ch_test123');
 });

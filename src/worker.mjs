@@ -443,6 +443,16 @@ export function createHandler() {
           });
         }
 
+        if ((request.method === 'GET' || request.method === 'HEAD') && pathname === '/claim') {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              Location: `${CLAIM_PORTAL_URL}${url.search || ''}`,
+              'Cache-Control': 'no-store',
+            },
+          });
+        }
+
         if (!(await isAuthorized(request, env))) {
           return jsonResponse(
             {
