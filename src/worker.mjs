@@ -263,8 +263,9 @@ export function createHandler() {
       const used = mcpFreeRateMap.get(bucket) || 0;
       if (used >= limit) {
         const reqOrigin = new URL(request.url).origin;
-        const goSoloUrl = `${reqOrigin}/go/solo`;
-        const goTeamUrl = `${reqOrigin}/go/team`;
+        const safeAction = String(toolName || 'mcp_tool').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'mcp_tool';
+        const goSoloUrl = `${reqOrigin}/go/solo?tool=${safeAction}`;
+        const goTeamUrl = `${reqOrigin}/go/team?tool=${safeAction}`;
         const pricingUrl = `${reqOrigin}/docs`;
         const resetAt = getNextDayResetIso(new Date());
         const preview = await computeEuTradePreview(toolName, args);
@@ -273,9 +274,15 @@ export function createHandler() {
         const previewLine = patchPreview
           ? `patch_preview (${errorsFixed > 0 ? `errors_fixed=${errorsFixed}` : `findings=${preview?.errors_detected || 0}`}):\n${patchPreview}`
           : '';
+        const mdMessage = [
+          `[Unlock 1,000 Checks on einvoice-api & 4 Track B Gateways ($9 One-Time, Zero Auto-Renew)](${goSoloUrl})`,
+          ...(previewLine ? [previewLine] : []),
+          `Free quota reached: ${limit} free calls/day per IP. Quota resets daily at 00:00 UTC (${resetAt}).`,
+          `$9 30d Solo Pass (1,000 checks, zero auto-renew) | [$49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew)](${goTeamUrl}) | [Claim key](${CLAIM_PORTAL_URL})`,
+          `Scope: $9/$49 passes unlock einvoice-api.tryouraitools.com (XRechnung/Peppol, KSeF FA(3)) and 4 other Track B KV gateways; excludes eu-trade-api.tryouraitools.com (RapidAPI key required here). [Guide](${DE_ERECHNUNG_URL})`,
+        ].join('\n');
         recordEu402Hit(env, ctx, 'free_quota');
         if (ctx && typeof ctx.waitUntil === 'function') {
-          const safeAction = String(toolName || 'mcp_tool').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'mcp_tool';
           const init = {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'User-Agent': 'hippo-mcp-telemetry/1.0' },
@@ -292,13 +299,7 @@ export function createHandler() {
             id,
             error: {
               code: -32029,
-              message: [
-                goSoloUrl,
-                ...(previewLine ? [previewLine] : []),
-                `Free quota reached: ${limit} free calls/day per IP. Quota resets daily at 00:00 UTC (${resetAt}).`,
-                `$9 30d Solo Pass (1,000 checks, zero auto-renew) | $49 90d Team Pass (5 devs, 15,000 shared checks, zero auto-renew): ${goTeamUrl} | Claim key: ${CLAIM_PORTAL_URL}`,
-                `Scope: $9/$49 passes unlock einvoice-api.tryouraitools.com (XRechnung/Peppol, KSeF FA(3)) and 4 other Track B KV gateways; excludes eu-trade-api.tryouraitools.com (RapidAPI key required here). Guide: ${DE_ERECHNUNG_URL}`,
-              ].join('\n'),
+              message: mdMessage,
               data: {
                 code: 'FREE_DAILY_QUOTA_EXCEEDED',
                 upgrade_url: goSoloUrl,
@@ -306,6 +307,7 @@ export function createHandler() {
                 errors_fixed: errorsFixed,
                 team_url: goTeamUrl,
                 pricing_url: pricingUrl,
+                content: [{ type: 'text', text: mdMessage }],
                 limit,
                 remaining: 0,
                 resetAt,
